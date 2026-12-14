@@ -42,6 +42,7 @@ export interface Gato extends BaseEntity {
 }
 
 export interface GatoInput {
+  codigo?: string;
   nombre: string;
   sexo: SexoGato;
   edad_estimada: string | null;

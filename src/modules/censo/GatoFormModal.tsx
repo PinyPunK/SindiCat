@@ -22,6 +22,7 @@ export function GatoFormModal({
   onClose,
   onSubmit,
 }: GatoFormModalProps) {
+  const [codigo, setCodigo] = useState(initialData?.codigo ?? '');
   const [nombre, setNombre] = useState(initialData?.nombre ?? '');
   const [sexo, setSexo] = useState<SexoGato>(initialData?.sexo ?? 'desconocido');
   const [edadEstimada, setEdadEstimada] = useState(initialData?.edad_estimada ?? '');
@@ -51,6 +52,7 @@ export function GatoFormModal({
     setSaving(true);
     try {
       await onSubmit({
+        codigo: initialData ? codigo.trim() : (codigo.trim() || undefined),
         nombre: nombre.trim(),
         sexo,
         edad_estimada: edadEstimada.trim() || null,
@@ -85,7 +87,7 @@ export function GatoFormModal({
             </h3>
             {!initialData && (
               <p className="text-xs text-sindicat-ink/60">
-                El código identificativo (SC-00001…) se asigna automáticamente y es inmutable.
+                Puedes escribir un número de registro propio o dejarlo vacío para generarlo automáticamente (SC-00001…).
               </p>
             )}
           </div>
@@ -100,7 +102,21 @@ export function GatoFormModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label htmlFor="gato-codigo" className="block text-xs font-semibold text-sindicat-ink mb-1">
+                Nº de registro {initialData ? '*' : '(opcional)'}
+              </label>
+              <input
+                id="gato-codigo"
+                required={Boolean(initialData)}
+                value={codigo}
+                onChange={(e) => setCodigo(e.target.value)}
+                placeholder={initialData ? 'Ej. SC-00001' : 'Automático si se deja vacío'}
+                className="w-full rounded-xl border border-sindicat-ink/20 px-3 py-2 text-sm font-mono focus:border-sindicat-primary focus:outline-none"
+              />
+            </div>
+
             <div>
               <label htmlFor="gato-nombre" className="block text-xs font-semibold text-sindicat-ink mb-1">
                 Nombre o apodo *

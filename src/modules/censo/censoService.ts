@@ -1,6 +1,13 @@
 import { supabase } from '../../lib/supabase/client';
 import type { Gato, GatoHistorialCompleto, GatoInput } from './types';
 
+function formatCodigoError(error: { code?: string; message: string }): Error {
+  if (error.code === '23505' || error.message.toLowerCase().includes('duplicate key')) {
+    return new Error('Ya existe otro gato con ese número de registro.');
+  }
+  return new Error(error.message);
+}
+
 export async function listGatos(): Promise<Gato[]> {
   const [gatosRes, coloniasRes] = await Promise.all([
     supabase
@@ -29,14 +36,18 @@ export async function listGatos(): Promise<Gato[]> {
 }
 
 export async function createGato(input: GatoInput): Promise<Gato> {
-  const { motivo_cambio_colonia: _motivo, ...payload } = input;
+  const { motivo_cambio_colonia: _motivo, codigo, ...rest } = input;
+  const payload = codigo?.trim()
+    ? { ...rest, codigo: codigo.trim() }
+    : rest;
+
   const { data, error } = await supabase
     .from('gatos')
     .insert(payload)
     .select('*')
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw formatCodigoError(error);
   return data as Gato;
 }
 
@@ -45,7 +56,16 @@ export async function updateGato(
   coloniaAnteriorId: string | null,
   input: GatoInput
 ): Promise<Gato> {
-  const { motivo_cambio_colonia, ...payload } = input;
+  const { motivo_cambio_colonia, codigo, ...rest } = input;
+  const payload: Record<string, unknown> = { ...rest };
+
+  if (codigo !== undefined) {
+    const limpio = codigo.trim();
+    if (!limpio) {
+      throw new Error('El número de registro no puede quedar vacío.');
+    }
+    payload.codigo = limpio;
+  }
 
   const { data, error } = await supabase
     .from('gatos')
@@ -54,13 +74,13 @@ export async function updateGato(
     .select('*')
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw formatCodigoError(error);
 
-  if (coloniaAnteriorId !== payload.colonia_actual_id) {
+  if (coloniaAnteriorId !== rest.colonia_actual_id) {
     const { error: histError } = await supabase.from('historial_colonias_gato').insert({
       gato_id: id,
       colonia_origen_id: coloniaAnteriorId,
-      colonia_destino_id: payload.colonia_actual_id,
+      colonia_destino_id: rest.colonia_actual_id,
       fecha_cambio: new Date().toISOString().slice(0, 10),
       motivo: motivo_cambio_colonia?.trim() || 'Cambio de colonia desde ficha del censo',
     });
